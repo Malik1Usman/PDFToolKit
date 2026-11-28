@@ -7,6 +7,7 @@ import android.graphics.Bitmap
 import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,7 +31,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.Card
@@ -40,6 +43,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -50,20 +54,26 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.pdftoolkit.ui.theme.AppColors
+import com.example.pdftoolkit.ui.theme.AppTextStyle
 import com.example.pdftoolkit.ui.theme.PdfToolkitTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -71,10 +81,12 @@ import com.example.pdftoolkit.ui.theme.PdfToolkitTheme
 fun DocumentPreviewScreen(
     filePathOrUri: String,
     onBack: () -> Unit,
+    onToolSelected: (tool: PreviewTool, filePathOrUri: String) -> Unit = { _, _ -> },
     viewModel: DocumentPreviewViewModel = viewModel()
 ) {
     val state by viewModel.state.collectAsState()
     val context = LocalContext.current
+    var showToolsSheet by remember { mutableStateOf(false) }
 
     LaunchedEffect(filePathOrUri) {
         if (filePathOrUri.isNotEmpty()) {
@@ -115,6 +127,12 @@ fun DocumentPreviewScreen(
                         }
                         IconButton(onClick = viewModel::openExternal) {
                             Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = "Open External")
+                        }
+                        // Tools sirf PDF ke liye (txt preview par nahi)
+                        if (!state.isTxtFile) {
+                            IconButton(onClick = { showToolsSheet = true }) {
+                                Icon(Icons.Outlined.MoreVert, contentDescription = "More tools")
+                            }
                         }
                     }
                 }
@@ -193,6 +211,16 @@ fun DocumentPreviewScreen(
                 }
             }
         }
+    }
+
+    if (showToolsSheet) {
+        ToolsSheet(
+            onDismiss = { showToolsSheet = false },
+            onToolClick = { tool ->
+                showToolsSheet = false
+                onToolSelected(tool, state.filePath.ifEmpty { filePathOrUri })
+            }
+        )
     }
 }
 
@@ -341,6 +369,79 @@ private fun TxtPreviewContent(
                 )
             }
         }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ToolsSheet(
+    onDismiss: () -> Unit,
+    onToolClick: (PreviewTool) -> Unit
+) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = AppColors.Background
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp)
+        ) {
+            Text(
+                text = "Edit this file with",
+                style = AppTextStyle.Title16Medium,
+                color = AppColors.TextPrimary,
+                modifier = Modifier.padding(bottom = 12.dp)
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                PreviewTool.values().forEach { tool ->
+                    ToolRow(tool = tool, onClick = { onToolClick(tool) })
+                }
+            }
+            Spacer(Modifier.height(24.dp))
+        }
+    }
+}
+
+@Composable
+private fun ToolRow(tool: PreviewTool, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(AppColors.Surface)
+            .clickable(onClick = onClick)
+            .padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(tool.iconBg),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(tool.icon, contentDescription = null, tint = tool.iconTint, modifier = Modifier.size(20.dp))
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(tool.title),
+                style = AppTextStyle.Body14SemiBold,
+                color = AppColors.TextPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = stringResource(tool.subtitle),
+                style = AppTextStyle.Label12Regular,
+                color = AppColors.TextSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        Icon(Icons.Outlined.ChevronRight, contentDescription = null, tint = AppColors.TextHint, modifier = Modifier.size(20.dp))
     }
 }
 

@@ -1,6 +1,5 @@
 package com.example.pdftoolkit.ui.screens.home
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -17,8 +16,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -26,32 +23,20 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Article
 import androidx.compose.material.icons.outlined.Bolt
-import androidx.compose.material.icons.outlined.CallSplit
 import androidx.compose.material.icons.outlined.CameraAlt
-import androidx.compose.material.icons.outlined.Compress
-import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Image
-import androidx.compose.material.icons.outlined.LibraryAdd
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.Mic
-import androidx.compose.material.icons.outlined.MergeType
 import androidx.compose.material.icons.outlined.MoreVert
-import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.PictureAsPdf
-import androidx.compose.material.icons.outlined.PictureInPictureAlt
-import androidx.compose.material.icons.outlined.RotateRight
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.SwapVert
-import androidx.compose.material.icons.outlined.TextFields
-import androidx.compose.material.icons.outlined.Tune
-import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -62,43 +47,18 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.pdftoolkit.R
+import com.example.pdftoolkit.ui.screens.history.HistoryViewModel
 import com.example.pdftoolkit.ui.theme.AppColors
 import com.example.pdftoolkit.ui.theme.AppTextStyle
 import com.example.pdftoolkit.ui.theme.PdfToolkitTheme
 
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.pdftoolkit.ui.screens.history.HistoryViewModel
-
 /* ----------------------------- Models ----------------------------- */
-
-private data class FrequentTool(
-    @StringRes val title: Int,
-    @StringRes val subtitle: Int,
-    val icon: ImageVector,
-    val iconBg: Color,
-    val iconTint: Color,
-    @StringRes val badge: Int? = null,
-    val badgeBg: Color = AppColors.PrimaryTint,
-    val badgeTextColor: Color = AppColors.Primary
-)
-
-private data class ToolItem(
-    @StringRes val title: Int,
-    @StringRes val subtitle: Int,
-    val icon: ImageVector,
-    val iconBg: Color,
-    val iconTint: Color
-)
 
 private data class RecentDoc(
     val name: String,
@@ -112,32 +72,7 @@ private data class RecentDoc(
     val path: String = ""
 )
 
-/* ----------------------------- Sample data ----------------------------- */
-
-private val frequentTools = listOf(
-    FrequentTool(R.string.tool_merge_pdf, R.string.tool_merge_pdf_desc, Icons.Outlined.MergeType, AppColors.PrimaryTint, AppColors.Primary, R.string.badge_popular),
-    FrequentTool(R.string.tool_split_pdf, R.string.tool_split_pdf_desc, Icons.Outlined.CallSplit, AppColors.SurfaceSoft, AppColors.Primary),
-    FrequentTool(R.string.tool_compress, R.string.tool_compress_desc, Icons.Outlined.Compress, AppColors.TealTint, AppColors.Teal, R.string.badge_compress_percent, AppColors.TealLight, AppColors.TealOnLight),
-    FrequentTool(R.string.tool_photos_to_pdf, R.string.tool_photos_to_pdf_desc, Icons.Outlined.PhotoLibrary, AppColors.Peach, AppColors.OnPeach),
-    FrequentTool(R.string.tool_pdf_to_image, R.string.tool_pdf_to_image_desc, Icons.Outlined.Image, AppColors.SurfaceSoft, AppColors.Primary)
-)
-
-private val organizeTools = listOf(
-    ToolItem(R.string.tool_reorder, R.string.tool_reorder_desc, Icons.Outlined.SwapVert, AppColors.SurfaceSofter, AppColors.Primary),
-    ToolItem(R.string.tool_rotate, R.string.tool_rotate_desc, Icons.Outlined.RotateRight, AppColors.SurfaceSofter, AppColors.Primary),
-    ToolItem(R.string.tool_delete_pages, R.string.tool_delete_pages_desc, Icons.Outlined.DeleteOutline, AppColors.ErrorSoft, AppColors.Error),
-    ToolItem(R.string.tool_batch_merge, R.string.tool_batch_merge_desc, Icons.Outlined.LibraryAdd, AppColors.SurfaceSofter, AppColors.Primary)
-)
-
-private val convertTools = listOf(
-    ToolItem(R.string.tool_extract_text, R.string.tool_extract_text_desc, Icons.Outlined.TextFields, AppColors.TealTint, AppColors.Teal),
-    ToolItem(R.string.tool_to_word, R.string.tool_to_word_desc, Icons.Outlined.Description, AppColors.SurfaceSofter, AppColors.Primary)
-)
-
-private val securityTools = listOf(
-    ToolItem(R.string.tool_set_password, R.string.tool_set_password_desc, Icons.Outlined.Lock, AppColors.Peach, AppColors.OnPeach),
-    ToolItem(R.string.tool_watermark, R.string.tool_watermark_desc, Icons.Outlined.PictureInPictureAlt, AppColors.SurfaceSofter, AppColors.Primary)
-)
+/* ----------------------------- Sample data (jab history khali ho) ----------------------------- */
 
 private val recentDocs = listOf(
     RecentDoc("Q3_Financial_Report_Final.pdf", "4.2 MB", 28, "10:45 AM", true, Icons.Outlined.Description, AppColors.PrimaryTint, AppColors.Primary),
@@ -150,19 +85,19 @@ private val ScreenPadding = 16.dp
 /* ----------------------------- Screen ----------------------------- */
 
 /**
- * Sirf content. Top bar / bottom bar MainScreen mein hain.
- * [contentPadding] Scaffold se aata hai.
+ * Home sirf 2 cheezein dikhata hai:
+ *  1) Select / Scan hero card
+ *  2) Recent Documents (+ "See All" -> separate History screen)
+ * Saare tools ab Tools tab mein hain.
  */
 @Composable
 fun HomeScreen(
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
     viewModel: HistoryViewModel = viewModel(),
-    onSearchClick: () -> Unit = {},
     onChooseFiles: () -> Unit = {},
     onCameraScan: () -> Unit = {},
-    onToolClick: (Int) -> Unit = {},
-    onViewAllClick: () -> Unit = {},
+    onSeeAllClick: () -> Unit = {},
     onDocClick: (String) -> Unit = {},
     onDocMoreClick: (String) -> Unit = {}
 ) {
@@ -202,68 +137,20 @@ fun HomeScreen(
                 bottom = contentPadding.calculateBottomPadding() + 24.dp
             )
     ) {
-        SearchBar(onClick = onSearchClick, modifier = Modifier.padding(horizontal = ScreenPadding))
-
-        Spacer(Modifier.height(20.dp))
         HeroCard(
             onChooseFiles = onChooseFiles,
             onCameraScan = onCameraScan,
             modifier = Modifier.padding(horizontal = ScreenPadding)
         )
 
-        Spacer(Modifier.height(20.dp))
-        FrequentToolsSection(onToolClick = onToolClick)
-
-        Spacer(Modifier.height(20.dp))
-        ToolDirectory(onToolClick = onToolClick, modifier = Modifier.padding(horizontal = ScreenPadding))
-
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(24.dp))
         RecentDocumentsSection(
             docs = docs,
-            onViewAllClick = onViewAllClick,
+            onSeeAllClick = onSeeAllClick,
             onDocClick = onDocClick,
             onDocMoreClick = onDocMoreClick,
             modifier = Modifier.padding(horizontal = ScreenPadding)
         )
-
-        Spacer(Modifier.height(20.dp))
-        PrivacyBadge(modifier = Modifier.padding(horizontal = ScreenPadding))
-    }
-}
-
-/* ----------------------------- Search bar ----------------------------- */
-
-@Composable
-private fun SearchBar(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(48.dp)
-            .shadow(1.dp, RoundedCornerShape(12.dp))
-            .clip(RoundedCornerShape(12.dp))
-            .background(AppColors.Surface)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(Icons.Outlined.Search, null, tint = AppColors.TextHint, modifier = Modifier.size(18.dp))
-        Spacer(Modifier.width(12.dp))
-        Text(
-            text = stringResource(R.string.home_search_hint),
-            style = AppTextStyle.Body14Regular,
-            color = AppColors.TextHint,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f)
-        )
-        Spacer(Modifier.width(12.dp))
-        IconButton(onClick = {}, modifier = Modifier.size(32.dp)) {
-            Icon(Icons.Outlined.Mic, stringResource(R.string.cd_voice_input), tint = AppColors.TextSecondary, modifier = Modifier.size(18.dp))
-        }
-        Spacer(Modifier.width(4.dp))
-        IconButton(onClick = {}, modifier = Modifier.size(32.dp)) {
-            Icon(Icons.Outlined.Tune, stringResource(R.string.cd_filter_documents), tint = AppColors.TextSecondary, modifier = Modifier.size(18.dp))
-        }
     }
 }
 
@@ -394,204 +281,17 @@ private fun HeroButton(
     }
 }
 
-/* ----------------------------- Frequent tools ----------------------------- */
-
-@Composable
-private fun FrequentToolsSection(onToolClick: (Int) -> Unit) {
-    Column {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = ScreenPadding),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = stringResource(R.string.home_frequent_tools),
-                style = AppTextStyle.Body14Medium,
-                color = AppColors.TextPrimary
-            )
-            Text(
-                text = stringResource(R.string.home_slide_to_explore),
-                style = AppTextStyle.Caption11Medium,
-                color = AppColors.Primary
-            )
-        }
-
-        Spacer(Modifier.height(8.dp))
-
-        LazyRow(
-            contentPadding = PaddingValues(horizontal = ScreenPadding, vertical = 2.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            items(frequentTools) { tool ->
-                FrequentToolCard(tool = tool, onClick = { onToolClick(tool.title) })
-            }
-        }
-    }
-}
-
-@Composable
-private fun FrequentToolCard(tool: FrequentTool, onClick: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .width(112.dp)
-            .shadow(1.dp, RoundedCornerShape(12.dp))
-            .clip(RoundedCornerShape(12.dp))
-            .background(AppColors.Surface)
-            .clickable(onClick = onClick)
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Box(
-                modifier = Modifier
-                    .padding(top = 4.dp, bottom = 8.dp)
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(tool.iconBg),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(tool.icon, null, tint = tool.iconTint, modifier = Modifier.size(18.dp))
-            }
-            Text(
-                text = stringResource(tool.title),
-                style = AppTextStyle.Label12Medium,
-                color = AppColors.TextPrimary,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Spacer(Modifier.height(2.dp))
-            Text(
-                text = stringResource(tool.subtitle),
-                style = AppTextStyle.Caption11Medium,
-                color = AppColors.TextSecondary,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-
-        tool.badge?.let { badge ->
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(top = 8.dp, end = 8.dp)
-                    .clip(CircleShape)
-                    .background(tool.badgeBg)
-                    .padding(horizontal = 6.dp, vertical = 2.dp)
-            ) {
-                Text(
-                    text = stringResource(badge),
-                    style = AppTextStyle.Badge10Regular,
-                    color = tool.badgeTextColor
-                )
-            }
-        }
-    }
-}
-
-/* ----------------------------- Tool directory ----------------------------- */
-
-@Composable
-private fun ToolDirectory(onToolClick: (Int) -> Unit, modifier: Modifier = Modifier) {
-    Column(modifier = modifier) {
-        CategoryHeader(icon = Icons.Outlined.FolderOpen, titleRes = R.string.cat_organize)
-        Spacer(Modifier.height(8.dp))
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            organizeTools.chunked(2).forEach { rowItems ->
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    rowItems.forEach { tool ->
-                        ToolCard(tool, { onToolClick(tool.title) }, Modifier.weight(1f))
-                    }
-                }
-            }
-        }
-
-        Spacer(Modifier.height(16.dp))
-        CategoryHeader(icon = Icons.Outlined.TextFields, titleRes = R.string.cat_convert)
-        Spacer(Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            convertTools.forEach { tool ->
-                ToolCard(tool, { onToolClick(tool.title) }, Modifier.weight(1f))
-            }
-        }
-
-        Spacer(Modifier.height(16.dp))
-        CategoryHeader(icon = Icons.Outlined.VerifiedUser, titleRes = R.string.cat_security)
-        Spacer(Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            securityTools.forEach { tool ->
-                ToolCard(tool, { onToolClick(tool.title) }, Modifier.weight(1f))
-            }
-        }
-    }
-}
-
-@Composable
-private fun CategoryHeader(icon: ImageVector, @StringRes titleRes: Int) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(icon, null, tint = AppColors.Primary, modifier = Modifier.size(16.dp))
-        Spacer(Modifier.width(6.dp))
-        Text(
-            text = stringResource(titleRes),
-            style = AppTextStyle.Body14Medium,
-            color = AppColors.TextPrimary
-        )
-    }
-}
-
-@Composable
-private fun ToolCard(tool: ToolItem, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Row(
-        modifier = modifier
-            .shadow(1.dp, RoundedCornerShape(12.dp))
-            .clip(RoundedCornerShape(12.dp))
-            .background(AppColors.Surface)
-            .clickable(onClick = onClick)
-            .padding(14.dp),
-        verticalAlignment = Alignment.Top
-    ) {
-        Box(
-            modifier = Modifier
-                .size(36.dp)
-                .clip(RoundedCornerShape(8.dp))
-                .background(tool.iconBg),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(tool.icon, null, tint = tool.iconTint, modifier = Modifier.size(18.dp))
-        }
-        Spacer(Modifier.width(12.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = stringResource(tool.title),
-                style = AppTextStyle.Body14SemiBold,
-                color = AppColors.TextPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = stringResource(tool.subtitle),
-                style = AppTextStyle.Label12Regular,
-                color = AppColors.TextSecondary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
-}
-
 /* ----------------------------- Recent documents ----------------------------- */
 
 @Composable
 private fun RecentDocumentsSection(
     docs: List<RecentDoc>,
-    onViewAllClick: () -> Unit,
+    onSeeAllClick: () -> Unit,
     onDocClick: (String) -> Unit,
     onDocMoreClick: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Column(modifier = modifier.padding(top = 4.dp)) {
+    Column(modifier = modifier) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -609,11 +309,11 @@ private fun RecentDocumentsSection(
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
-                    .clickable(onClick = onViewAllClick)
+                    .clickable(onClick = onSeeAllClick)
                     .padding(horizontal = 8.dp, vertical = 4.dp)
             ) {
                 Text(
-                    text = stringResource(R.string.home_view_all),
+                    text = stringResource(R.string.home_see_all),
                     style = AppTextStyle.Button14SemiBold,
                     color = AppColors.Primary
                 )
@@ -719,44 +419,9 @@ private fun MetaText(text: String) {
     Text(text = text, style = AppTextStyle.Label12Regular, color = AppColors.TextSecondary, maxLines = 1)
 }
 
-/* ----------------------------- Privacy badge ----------------------------- */
-
-@Composable
-private fun PrivacyBadge(modifier: Modifier = Modifier) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .shadow(1.dp, RoundedCornerShape(12.dp))
-            .clip(RoundedCornerShape(12.dp))
-            .background(AppColors.SurfaceTint)
-            .padding(14.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(
-            modifier = Modifier.size(36.dp).clip(CircleShape).background(AppColors.TealLight),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(Icons.Outlined.VerifiedUser, null, tint = AppColors.TealOnLight, modifier = Modifier.size(18.dp))
-        }
-        Spacer(Modifier.width(12.dp))
-        Column {
-            Text(
-                text = stringResource(R.string.home_privacy_title),
-                style = AppTextStyle.Label12SemiBold,
-                color = AppColors.TextPrimary
-            )
-            Text(
-                text = stringResource(R.string.home_privacy_body),
-                style = AppTextStyle.Label12Regular.copy(lineHeight = 15.sp),
-                color = AppColors.TextSecondary
-            )
-        }
-    }
-}
-
 /* ----------------------------- Preview ----------------------------- */
 
-@Preview(showBackground = true, widthDp = 390, heightDp = 1024)
+@Preview(showBackground = true, widthDp = 390, heightDp = 800)
 @Composable
 fun HomeScreenPreview() {
     PdfToolkitTheme({ HomeScreen(contentPadding = PaddingValues(0.dp)) },)

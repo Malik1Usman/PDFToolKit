@@ -7,6 +7,7 @@ import androidx.compose.material.icons.outlined.Compress
 import androidx.compose.material.icons.outlined.Crop
 import androidx.compose.material.icons.outlined.DocumentScanner
 import androidx.compose.material.icons.outlined.FolderOpen
+import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Lock
@@ -25,8 +26,10 @@ sealed class Screen(
     val icon: ImageVector
 ) {
     object Home : Screen("home", R.string.nav_home, Icons.Outlined.Home)
+    object Tools : Screen("tools", R.string.nav_tools, Icons.Outlined.GridView)
     object Files : Screen("files", R.string.nav_files, Icons.Outlined.FolderOpen)
     object Scan : Screen("scan", R.string.nav_scan, Icons.Outlined.DocumentScanner)
+    /** Ab bottom bar ka tab nahi: Home ke Recent Documents -> "See All" se separate screen ki tarah khulta hai. */
     object History : Screen("history", R.string.nav_history, Icons.Outlined.History)
     object Settings : Screen("settings", R.string.nav_settings, Icons.Outlined.Settings)
 
@@ -45,6 +48,7 @@ sealed class Screen(
 
 /** Wo routes jin par bottom nav bar hide hota hai. */
 val routesWithoutBottomBar = setOf(
+    Screen.History.route,
     Screen.Scan.route,
     Screen.FineTune.route,
     Screen.BatchReview.route,
@@ -64,9 +68,9 @@ val routesWithoutBottomBar = setOf(
 /** Order = bottom bar ka order. Index 2 (Scan) center raised button hai. */
 val bottomNavScreens = listOf(
     Screen.Home,
-    Screen.Files,
+    Screen.Tools,
     Screen.Scan,
-    Screen.History,
+    Screen.Files,
     Screen.Settings
 )
 

@@ -1,6 +1,7 @@
 package com.example.pdftoolkit.ui.screens.navigations
 
 import androidx.activity.compose.rememberLauncherForActivityResult
+import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -29,11 +30,17 @@ import com.example.pdftoolkit.R
 import com.example.pdftoolkit.core.pdf.OutputActions
 import com.example.pdftoolkit.core.scan.Quad
 import com.example.pdftoolkit.delete.DeletePagesScreen
+import com.example.pdftoolkit.delete.DeletePagesViewModel
 import com.example.pdftoolkit.extract.ExtractTextScreen
+import com.example.pdftoolkit.extract.ExtractTextViewModel
 import com.example.pdftoolkit.password.SetPasswordScreen
+import com.example.pdftoolkit.password.SetPasswordViewModel
 import com.example.pdftoolkit.reorder.ReorderPdfScreen
+import com.example.pdftoolkit.reorder.ReorderPdfViewModel
 import com.example.pdftoolkit.rotate.RotateScreen
+import com.example.pdftoolkit.rotate.RotateViewModel
 import com.example.pdftoolkit.toword.PdfToWordScreen
+import com.example.pdftoolkit.toword.PdfToWordViewModel
 import com.example.pdftoolkit.ui.history.HistoryScreen
 import com.example.pdftoolkit.ui.screens.batchreviewscreen.BatchReviewScreen
 import com.example.pdftoolkit.ui.screens.components.ToolStateHost
@@ -52,7 +59,9 @@ import com.example.pdftoolkit.ui.screens.scanscreen.ScannerScreen
 import com.example.pdftoolkit.ui.screens.settingscreen.SettingsScreen
 import com.example.pdftoolkit.ui.screens.splitpdfscreen.SplitPdfScreen
 import com.example.pdftoolkit.ui.screens.splitpdfscreen.SplitViewModel
+import com.example.pdftoolkit.ui.screens.tools.ToolsScreen
 import com.example.pdftoolkit.watermark.WatermarkScreen
+import com.example.pdftoolkit.watermark.WatermarkViewModel
 import java.net.URLDecoder
 import java.net.URLEncoder
 
@@ -83,23 +92,9 @@ fun AppNavigation(
                 contentPadding = contentPadding,
                 onChooseFiles = { filePicker.launch(PDF_MIME) },
                 onCameraScan = { navController.navigateToScan() },
-                onToolClick = { titleRes ->
-                    val route = when (titleRes) {
-                        R.string.tool_merge_pdf, R.string.tool_batch_merge -> Screen.MergePdf.route
-                        R.string.tool_compress -> Screen.CompressPdf.route
-                        R.string.tool_split_pdf -> Screen.SplitPdf.route
-                        R.string.tool_set_password -> "set_password"
-                        R.string.tool_watermark -> "watermark"
-                        R.string.tool_extract_text -> "extract_text"
-                        R.string.tool_rotate -> "rotate"
-                        R.string.tool_delete_pages -> "delete_pages"
-                        R.string.tool_reorder -> "reorder_pdf"
-                        R.string.tool_to_word -> "pdf_to_word"
-                        else -> null
-                    }
-                    if (route != null) navController.navigate(route) { launchSingleTop = true }
+                onSeeAllClick = {
+                    navController.navigate(Screen.History.route) { launchSingleTop = true }
                 },
-                onViewAllClick = { navController.navigateToTopLevel(Screen.History) },
                 onDocClick = { path ->
                     if (path.isNotEmpty()) {
                         val encoded = URLEncoder.encode(path, "UTF-8")
@@ -114,8 +109,36 @@ fun AppNavigation(
             )
         }
 
-        composable("watermark") {
-            WatermarkScreen(onBack = { navController.popBackStack() })
+        composable(route = "watermark?uri={uri}", arguments = toolUriArgs) { entry ->
+            val vm: WatermarkViewModel = viewModel()
+            PreloadToolFile(entry) { vm.onPdfPicked(it) }
+            WatermarkScreen(onBack = { navController.popBackStack() }, viewModel = vm)
+        }
+        composable(Screen.Tools.route) {
+            val context = LocalContext.current
+            ToolsScreen(
+                contentPadding = contentPadding,
+                onToolClick = { titleRes ->
+                    val route = when (titleRes) {
+                        R.string.tool_merge_pdf, R.string.tool_batch_merge -> Screen.MergePdf.route
+                        R.string.tool_compress -> Screen.CompressPdf.route
+                        R.string.tool_split_pdf -> Screen.SplitPdf.route
+                        R.string.tool_set_password -> "set_password"
+                        R.string.tool_watermark -> "watermark"
+                        R.string.tool_extract_text -> "extract_text"
+                        R.string.tool_rotate -> "rotate"
+                        R.string.tool_delete_pages -> "delete_pages"
+                        R.string.tool_reorder -> "reorder_pdf"
+                        R.string.tool_to_word -> "pdf_to_word"
+                        else -> null
+                    }
+                    if (route != null) {
+                        navController.navigate(route) { launchSingleTop = true }
+                    } else {
+                        Toast.makeText(context, context.getString(R.string.tool_coming_soon), Toast.LENGTH_SHORT).show()
+                    }
+                }
+            )
         }
         composable(Screen.Files.route) {
             val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -198,7 +221,7 @@ fun AppNavigation(
         }
 
         /* ----------------------------- COMPRESS ----------------------------- */
-        composable(Screen.CompressPdf.route) {
+        composable(route = Screen.CompressPdf.route + "?uri={uri}", arguments = toolUriArgs) { entry ->
             val vm: CompressViewModel = viewModel()
             val state by vm.state.collectAsState()
             val source by vm.source.collectAsState()
@@ -209,10 +232,11 @@ fun AppNavigation(
                 else if (vm.source.value == null) navController.popBackStack()
             }
             var asked by rememberSaveable { mutableStateOf(false) }
+            val initialUri = remember { entry.toolUri() }
             LaunchedEffect(Unit) {
                 if (!asked && vm.source.value == null) {
                     asked = true
-                    picker.launch(PDF_MIME)
+                    if (initialUri != null) vm.setSource(initialUri) else picker.launch(PDF_MIME)
                 }
             }
 
@@ -252,24 +276,34 @@ fun AppNavigation(
             }
         }
 
-        composable("pdf_to_word") {
-            PdfToWordScreen(onBack = { navController.popBackStack() })
+        composable(route = "pdf_to_word?uri={uri}", arguments = toolUriArgs) { entry ->
+            val vm: PdfToWordViewModel = viewModel()
+            PreloadToolFile(entry) { vm.onPdfPicked(it) }
+            PdfToWordScreen(onBack = { navController.popBackStack() }, viewModel = vm)
         }
-        composable("extract_text") {
-            ExtractTextScreen(onBack = { navController.popBackStack() })
+        composable(route = "extract_text?uri={uri}", arguments = toolUriArgs) { entry ->
+            val vm: ExtractTextViewModel = viewModel()
+            PreloadToolFile(entry) { vm.onPdfPicked(it) }
+            ExtractTextScreen(onBack = { navController.popBackStack() }, viewModel = vm)
         }
-        composable("delete_pages") {
-            DeletePagesScreen(onBack = { navController.popBackStack() })
+        composable(route = "delete_pages?uri={uri}", arguments = toolUriArgs) { entry ->
+            val vm: DeletePagesViewModel = viewModel()
+            PreloadToolFile(entry) { vm.onPdfPicked(it) }
+            DeletePagesScreen(onBack = { navController.popBackStack() }, viewModel = vm)
         }
-        composable("reorder_pdf") {
-            ReorderPdfScreen(onBack = { navController.popBackStack() })
+        composable(route = "reorder_pdf?uri={uri}", arguments = toolUriArgs) { entry ->
+            val vm: ReorderPdfViewModel = viewModel()
+            PreloadToolFile(entry) { vm.onPdfPicked(it) }
+            ReorderPdfScreen(onBack = { navController.popBackStack() }, viewModel = vm)
         }
-        composable("rotate") {
-            RotateScreen(onBack = { navController.popBackStack() })
+        composable(route = "rotate?uri={uri}", arguments = toolUriArgs) { entry ->
+            val vm: RotateViewModel = viewModel()
+            PreloadToolFile(entry) { vm.onFilePicked(it) }
+            RotateScreen(onBack = { navController.popBackStack() }, viewModel = vm)
         }
 
         /* ----------------------------- SPLIT ----------------------------- */
-        composable(Screen.SplitPdf.route) {
+        composable(route = Screen.SplitPdf.route + "?uri={uri}", arguments = toolUriArgs) { entry ->
             val vm: SplitViewModel = viewModel()
             val state by vm.state.collectAsState()
             val source by vm.source.collectAsState()
@@ -280,10 +314,11 @@ fun AppNavigation(
                 else if (vm.source.value == null) navController.popBackStack()
             }
             var asked by rememberSaveable { mutableStateOf(false) }
+            val initialUri = remember { entry.toolUri() }
             LaunchedEffect(Unit) {
                 if (!asked && vm.source.value == null) {
                     asked = true
-                    picker.launch(PDF_MIME)
+                    if (initialUri != null) vm.setSource(initialUri) else picker.launch(PDF_MIME)
                 }
             }
 
@@ -323,8 +358,10 @@ fun AppNavigation(
             }
         }
 
-        composable("set_password") {
-            SetPasswordScreen(onBack = { navController.popBackStack() })
+        composable(route = "set_password?uri={uri}", arguments = toolUriArgs) { entry ->
+            val vm: SetPasswordViewModel = viewModel()
+            PreloadToolFile(entry) { vm.onPdfPicked(it) }
+            SetPasswordScreen(onBack = { navController.popBackStack() }, viewModel = vm)
         }
 
         /* ----------------------------- SCANNER FLOW ----------------------------- */
@@ -415,9 +452,13 @@ fun AppNavigation(
         ) { backStackEntry ->
             val encodedPath = backStackEntry.arguments?.getString("path").orEmpty()
             val path = try { URLDecoder.decode(encodedPath, "UTF-8") } catch (_: Exception) { encodedPath }
+            val context = LocalContext.current
             DocumentPreviewScreen(
                 filePathOrUri = path,
-                onBack = { navController.popBackStack() }
+                onBack = { navController.popBackStack() },
+                onToolSelected = { tool, filePath ->
+                    navController.navigateToTool(tool, toolUriFromPath(context, filePath))
+                }
             )
         }
     }

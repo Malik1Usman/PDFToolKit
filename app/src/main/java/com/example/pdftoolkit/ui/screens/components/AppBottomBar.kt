@@ -42,13 +42,12 @@ fun AppBottomBar(
             .fillMaxWidth()
             .shadow(8.dp, ambientColor = AppColors.ShadowNav, spotColor = AppColors.ShadowNav)
             .background(AppColors.BottomBarBg)
-            .navigationBarsPadding()
             .padding(bottom = 8.dp)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(64.dp)
+                .height(74.dp)
                 .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {

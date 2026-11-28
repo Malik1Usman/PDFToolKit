@@ -243,7 +243,10 @@
     <string name="fine_shadows_removed">Shadows Removed: %1$d%% confidence</string>
     <string name="fine_rotate">Rotate</string>
     <string name="fine_inspect">Inspect</string>
-
+    <string name="nav_tools">Tools</string>
+    <string name="tools_popular">Popular Tools</string>
+    <string name="home_see_all">See All</string>
+    <string name="tool_coming_soon">Coming soon</string>
     <string name="fine_presets_title">Enhancement Presets</string>
     <string name="fine_presets_available">%1$d Available</string>
     <string name="fine_preset_magic">Magic Color</string>

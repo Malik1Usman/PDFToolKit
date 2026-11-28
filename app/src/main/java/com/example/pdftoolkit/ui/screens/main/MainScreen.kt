@@ -8,6 +8,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.example.pdftoolkit.ui.screens.components.AppBackTopBar
 import com.example.pdftoolkit.ui.screens.components.AppBottomBar
 import com.example.pdftoolkit.ui.screens.components.AppTopBar
 import com.example.pdftoolkit.ui.screens.navigations.AppNavigation
@@ -18,8 +19,10 @@ import com.example.pdftoolkit.ui.screens.navigations.navigateToTopLevel
 import com.example.pdftoolkit.ui.theme.AppColors
 
 /**
- * Main container: Top bar + Bottom nav bar sirf baseline navbar screens (Home, Files, History, Settings) par hi dikhte hain.
- * Sub-screens / tool screens (Watermark, Set Password, Extract Text, Compress, Merge, Split, etc.) par bottom bar hide ho jata hai.
+ * Main container.
+ * - Top bar + Bottom nav bar sirf tab screens (Home, Tools, Files, Settings) par dikhte hain.
+ * - History ek separate screen hai (Home ke "See All" se khulti hai): back-arrow top bar, bottom bar nahi.
+ * - Tool screens (Merge, Split, Watermark, etc.) par dono hide rehte hain.
  */
 @Composable
 fun MainScreen() {
@@ -30,16 +33,21 @@ fun MainScreen() {
 
     val isTopLevelRoute = currentRoute in setOf(
         Screen.Home.route,
+        Screen.Tools.route,
         Screen.Files.route,
-        Screen.History.route,
         Screen.Settings.route
     )
+    val isHistoryRoute = currentRoute == Screen.History.route
 
     Scaffold(
         containerColor = AppColors.Background,
         topBar = {
-            if (isTopLevelRoute) {
-                AppTopBar(subtitle = stringResource(currentScreen.titleRes))
+            when {
+                isTopLevelRoute -> AppTopBar(subtitle = stringResource(currentScreen.titleRes))
+                isHistoryRoute -> AppBackTopBar(
+                    title = stringResource(Screen.History.titleRes),
+                    onBack = { navController.popBackStack() }
+                )
             }
         },
         bottomBar = {
@@ -59,7 +67,7 @@ fun MainScreen() {
         content = { innerPadding: PaddingValues ->
             AppNavigation(
                 navController = navController,
-                contentPadding = if (isTopLevelRoute) innerPadding else PaddingValues(0.dp)
+                contentPadding = if (isTopLevelRoute || isHistoryRoute) innerPadding else PaddingValues(0.dp)
             )
         }
     )
